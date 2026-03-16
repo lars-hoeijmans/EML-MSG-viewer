@@ -8,6 +8,22 @@ interface MsgViewerProps {
   file: File;
 }
 
+function inferMimeTypeFromFilename(filename: string): string {
+  const lower = filename.toLowerCase();
+  if (lower.endsWith('.pdf')) return 'application/pdf';
+  if (lower.endsWith('.eml')) return 'message/rfc822';
+  if (lower.endsWith('.xlsx')) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+  if (lower.endsWith('.txt')) return 'text/plain';
+  if (lower.endsWith('.html') || lower.endsWith('.htm')) return 'text/html';
+  if (lower.endsWith('.csv')) return 'text/csv';
+  if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) return 'image/jpeg';
+  if (lower.endsWith('.png')) return 'image/png';
+  if (lower.endsWith('.gif')) return 'image/gif';
+  if (lower.endsWith('.webp')) return 'image/webp';
+  if (lower.endsWith('.svg')) return 'image/svg+xml';
+  return 'application/octet-stream';
+}
+
 export function MsgViewer({ file }: MsgViewerProps) {
   const [parsedMsg, setParsedMsg] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -102,20 +118,35 @@ export function MsgViewer({ file }: MsgViewerProps) {
           <div className="text-sm text-gray-500 mb-3">{attachments.length} Attachments</div>
           <div className="flex flex-wrap gap-3">
             {attachments.map((att: any, idx: number) => {
-              const blob = new Blob([att.content], { type: att.mimeType });
-              const url = URL.createObjectURL(blob);
               const filename = att.fileName || `attachment-${idx}`;
-              const isImage = att.mimeType?.startsWith('image/');
-              const isPdf = att.mimeType === 'application/pdf' || filename.toLowerCase().endsWith('.pdf');
-              const isEml = att.mimeType === 'message/rfc822' || filename.toLowerCase().endsWith('.eml');
-              const isXlsx = att.mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || filename.toLowerCase().endsWith('.xlsx');
-              const isViewable = isImage || isPdf || att.mimeType?.startsWith('text/') || isEml || isXlsx;
+              const resolvedMimeType = att.mimeType || inferMimeTypeFromFilename(filename);
+              const blob = new Blob([att.content], { type: resolvedMimeType });
+              const url = URL.createObjectURL(blob);
+              const isImage = resolvedMimeType.startsWith('image/');
+              const isPdf = resolvedMimeType === 'application/pdf';
+              const isEml = resolvedMimeType === 'message/rfc822';
+              const isXlsx = resolvedMimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+              const isText = resolvedMimeType.startsWith('text/');
+              const isViewable = isImage || isPdf || isText || isEml || isXlsx;
               
               return (
                 <div key={idx} className="group relative flex items-center w-48 h-14 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer overflow-hidden">
-                  <div className="w-10 h-full flex items-center justify-center bg-gray-100 border-r border-gray-200 shrink-0">
-                    {isImage ? <ImageIcon className="w-5 h-5 text-red-500" /> :
-                     isPdf ? <FileText className="w-5 h-5 text-red-500" /> :
+                  <div className="w-14 h-full flex items-center justify-center bg-gray-100 border-r border-gray-200 shrink-0 overflow-hidden">
+                    {isImage ? (
+                      <img
+                        src={url}
+                        alt={filename}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : isPdf ? (
+                      <object
+                        data={`${url}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
+                        type="application/pdf"
+                        className="w-full h-full pointer-events-none"
+                      >
+                        <FileText className="w-5 h-5 text-red-500" />
+                      </object>
+                    ) :
                      isXlsx ? <Table className="w-5 h-5 text-emerald-600" /> :
                      isEml ? <Mail className="w-5 h-5 text-blue-500" /> :
                      <Paperclip className="w-5 h-5 text-gray-500" />}
@@ -128,8 +159,8 @@ export function MsgViewer({ file }: MsgViewerProps) {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          const fileObj = new File([att.content], filename, { type: att.mimeType });
-                          setSelectedAttachment({ url, name: filename, type: att.mimeType, file: fileObj });
+                          const fileObj = new File([att.content], filename, { type: resolvedMimeType });
+                          setSelectedAttachment({ url, name: filename, type: resolvedMimeType, file: fileObj });
                         }}
                         className="p-1.5 bg-gray-100 hover:bg-gray-200 rounded text-gray-700"
                         title="View attachment"
@@ -183,11 +214,11 @@ export function MsgViewer({ file }: MsgViewerProps) {
             </button>
           </div>
           <div className="flex-1 overflow-auto p-4 flex items-center justify-center">
-            {selectedAttachment.type === 'message/rfc822' || selectedAttachment.name.toLowerCase().endsWith('.eml') ? (
+            {selectedAttachment.type === 'message/rfc822' ? (
               <div className="w-full h-full bg-white shadow-md rounded-lg overflow-hidden border border-zinc-200">
                 {selectedAttachment.file && <EmlViewer file={selectedAttachment.file} />}
               </div>
-            ) : selectedAttachment.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' || selectedAttachment.name.toLowerCase().endsWith('.xlsx') ? (
+            ) : selectedAttachment.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ? (
               <div className="w-full h-full bg-white shadow-md rounded-lg overflow-hidden border border-zinc-200">
                 {selectedAttachment.file && <XlsxViewer file={selectedAttachment.file} />}
               </div>

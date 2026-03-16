@@ -161,9 +161,22 @@ export function EmlViewer({ file }: EmlViewerProps) {
               
               return (
                 <div key={idx} className="group relative flex items-center w-48 h-14 border border-gray-200 rounded-lg hover:bg-gray-50 cursor-pointer overflow-hidden">
-                  <div className="w-10 h-full flex items-center justify-center bg-gray-100 border-r border-gray-200 shrink-0">
-                    {isImage ? <ImageIcon className="w-5 h-5 text-red-500" /> :
-                     isPdf ? <FileText className="w-5 h-5 text-red-500" /> :
+                  <div className="w-14 h-full flex items-center justify-center bg-gray-100 border-r border-gray-200 shrink-0 overflow-hidden">
+                    {isImage ? (
+                      <img
+                        src={url}
+                        alt={filename}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : isPdf ? (
+                      <object
+                        data={`${url}#page=1&view=FitH&toolbar=0&navpanes=0&scrollbar=0`}
+                        type="application/pdf"
+                        className="w-full h-full pointer-events-none"
+                      >
+                        <FileText className="w-5 h-5 text-red-500" />
+                      </object>
+                    ) :
                      isXlsx ? <Table className="w-5 h-5 text-emerald-600" /> :
                      isEml ? <Mail className="w-5 h-5 text-blue-500" /> :
                      <Paperclip className="w-5 h-5 text-gray-500" />}
