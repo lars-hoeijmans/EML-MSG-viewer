@@ -1,0 +1,5 @@
+{
+  "name": "EML & PDF Viewer",
+  "description": "A local file viewer for EML and PDF files. Drag and drop a folder to easily read your emails and documents.",
+  "requestFramePermissions": []
+}
